@@ -13,3 +13,5 @@ add a line to the plan's Status section when you finish something:
 - Keep option parsing as plain `case` labels, which callers' contract tests read.
 - Give `shani-health --verify --json` checks a readable `title` beside `name` only if the UIs cannot own the words; prefer stable names.
 - Packaging note: the PKGBUILD installs every file in `scripts/` into `/usr/local/bin`, including `sign-deploy-script` and the `.asc`/`.sha256` files as executables.
+- Upstream-ready (see the plan): these commands become the **ShaniOS provider** for samyoga's updates, encryption/boot and health domains, shipped in the ShaniOS extras package; the neutral core never calls them by name.
+- Install into `/usr/bin` and `/usr/lib/shani-deploy` instead of `/usr/local/bin` (other distributions' packaging rejects `/usr/local`); keep a compatibility symlink for a release.

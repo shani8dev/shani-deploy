@@ -2625,3 +2625,11 @@ Implementation priorities are per `../IMPLEMENTATION-ROADMAP.md` (master roadmap
   `rollback:esp-default-names-the-target` / `rollback:esp-entry-exists`
   checks from `lib/suite.sh`. The suite still passes without them, so a
   rollback that writes the wrong ESP default would go unnoticed there.
+
+## Shared architecture (all repos)
+
+One implementation per capability, logic out of UI code, every UI and the
+assistant built on the same services: the plan is `../shani-shell/docs/SHARED-ARCHITECTURE.md`, and this
+repo's part is `docs/SHARED-PLAN.md`. Read both before changing a backend, a
+CLI, a device engine or a settings page, and do as much of this repo's part
+as your task allows.

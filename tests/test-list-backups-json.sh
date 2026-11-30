@@ -398,11 +398,16 @@ run_main() {
 echo "------------------------- dispatch / guard tests -------------------------"
 
 # 8. --status --json must be byte-for-byte what it was before the guard was
-#    relaxed. This literal was captured from the UNMODIFIED script
-#    (shani-deploy --status --json against exactly this sandbox) before any
-#    change was made. It also pins the unprivileged contract: no check_root.
+#    relaxed. status_json() reads /etc/shani-version and /etc/shani-profile
+#    directly (this suite does not stub them), so take those two fields from
+#    the same files instead of assuming a dev box with neither — otherwise a
+#    real ShaniOS host fails this check for reasons unrelated to the guard.
+#    It also pins the unprivileged contract: no check_root.
 out=$(run_main --status --json)
-GOLDEN='{"version":"","profile":"","channel":"stable","booted_slot":"blue","current_slot":"blue","previous_slot":"green","boot_failure":"","boot_hard_failure":"","auto_rollback_done":false,"candidate_boot":false,"reboot_needed":"","remote":{"stable":"","latest":""},"update_available":null}'
+HOST_VER=$(tr -cd '0-9' 2>/dev/null < /etc/shani-version || true)
+HOST_PROF=$(tr -cd 'a-z0-9_-' 2>/dev/null < /etc/shani-profile || true)
+GOLDEN=$(printf '{"version":"%s","profile":"%s","channel":"stable","booted_slot":"blue","current_slot":"blue","previous_slot":"green","boot_failure":"","boot_hard_failure":"","auto_rollback_done":false,"candidate_boot":false,"reboot_needed":"","remote":{"stable":"","latest":""},"update_available":null}' \
+    "$HOST_VER" "$HOST_PROF")
 if [[ "$out" == "$GOLDEN" ]]; then
     ok "--status --json output is byte-identical to the pre-change baseline"
 else

@@ -682,8 +682,13 @@ btrfs_sync() {
     # cleaned, and an unbounded sync then blocks the deploy (or its emergency
     # rollback) forever. The wait is only an optimisation - callers already
     # handle cleanup still being pending.
-    timeout "${BTRFS_SYNC_TIMEOUT:-900}" btrfs subvolume sync "$mnt" 2>/dev/null || \
+    # bees must stay paused across the wait, not just across each delete: its
+    # cached root FDs pin the very deletions sync waits for (measured: 4 x 900s
+    # timeouts = 60m of a 75m deploy).
+    _bees_pause
+    timeout "${BTRFS_SYNC_TIMEOUT:-120}" btrfs subvolume sync "$mnt" 2>/dev/null || \
         log_warn "btrfs subvolume sync failed or timed out on ${mnt} — deletion cleanup may still be pending"
+    _bees_resume
 }
 
 

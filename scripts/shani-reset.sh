@@ -1,5 +1,5 @@
 #!/bin/bash
-# shani-reset — ShaniOS factory reset
+# shani-reset — Shani OS factory reset
 #
 # Wipes all persistent system state stored in /data and reboots.
 # On the next boot, systemd-tmpfiles recreates the /data structure from
@@ -86,7 +86,7 @@ usage() {
 
 Usage: $(basename "$0") [OPTIONS]
 
-  Factory reset ShaniOS by wiping all persistent state in /data.
+  Factory reset Shani OS by wiping all persistent state in /data.
   The system reboots automatically after the reset.
 
 Options:
@@ -179,7 +179,7 @@ run() {
 ### Pre-flight checks
 ##############################################################################
 
-section "ShaniOS Factory Reset v${SCRIPT_VERSION}"
+section "Shani OS Factory Reset v${SCRIPT_VERSION}"
 
 [[ "$DRY_RUN" == "yes" ]] && log_warn "DRY-RUN mode — no changes will be made"
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# shani-health — ShaniOS system health, security, and diagnostics tool
+# shani-health — Shani OS system health, security, and diagnostics tool
 # Standalone read-mostly companion to shani-deploy. Covers everything that
 # is about inspecting and hardening the system, not about updating it.
 # Usage:
@@ -1035,7 +1035,7 @@ _section_boot_health() {
         if (( mod_files >= 4 )); then _row "Dracut mod"  "OK  99shanios module installed (${mod_files} hooks)"
         else
             _row "Dracut mod"  "!   99shanios module incomplete (${mod_files}/4 files)"
-            _rec "dracut 99shanios module incomplete — reinstall ShaniOS dracut hooks"
+            _rec "dracut 99shanios module incomplete — reinstall Shani OS dracut hooks"
         fi
     else
         _row "Dracut mod"  "!!  99shanios dracut module missing — hard boot failures undetectable"
@@ -1304,7 +1304,7 @@ _section_update_tools() {
         _rec "gen-efi binary not executable — run: chmod +x ${GENEFI_BIN}"
     else
         _row "gen-efi"    "!!  missing — UKI builds and deploys will fail"
-        _rec "gen-efi binary missing at ${GENEFI_BIN} — reinstall ShaniOS deploy tools"
+        _rec "gen-efi binary missing at ${GENEFI_BIN} — reinstall Shani OS deploy tools"
     fi
     # Key must be imported for image verification.
     # Ships locally at GPG_SIGNING_KEY_FILE — no network required.
@@ -2164,7 +2164,7 @@ _section_security_services() {
         _rec "polkit not enabled — run: systemctl enable --now polkit"
     fi
 
-    # fail2ban is a default ShaniOS service — bans IPs after repeated auth failures.
+    # fail2ban is a default Shani OS service — bans IPs after repeated auth failures.
     if systemctl cat fail2ban &>/dev/null 2>&1; then
         if systemctl is-active --quiet fail2ban 2>/dev/null; then
             local jails
@@ -2196,7 +2196,7 @@ _section_security_services() {
             _row "fail2ban"   "~~  not installed  (sshguard active — brute-force protection present)"
         else
             _row "fail2ban"   "!   not installed — no brute-force protection"
-            _rec "fail2ban not installed — add to ShaniOS base image or install via overlay"
+            _rec "fail2ban not installed — add to Shani OS base image or install via overlay"
         fi
     fi
     # sshguard is an alternative to fail2ban — only one should be active.
@@ -2362,7 +2362,7 @@ _section_unit_exposure() {
     _set_section "unit_exposure"
     _head "Unit Sandboxing"
     # systemd-analyze security's exposure score (0 = fully sandboxed, 10 =
-    # none) for ShaniOS's own service units. Informational only: several are
+    # none) for Shani OS's own service units. Informational only: several are
     # deliberately unsandboxed (shani-auto-rollback needs btrfs + the ESP,
     # bless-boot writes the ESP, shani-user-setup writes /etc — see
     # shani-deploy AGENTS.md "Systemd hardening"), so a high score here is
@@ -2377,7 +2377,7 @@ _section_unit_exposure() {
         *) _row "Exposure" "--  not available (${_state:-offline} — needs a running systemd)"; return 0 ;;
     esac
     # Name the units: without arguments systemd-analyze security scores only
-    # units currently loaded, and ShaniOS's are mostly oneshots systemd has
+    # units currently loaded, and Shani OS's are mostly oneshots systemd has
     # already unloaded - so the section always said "no units loaded".
     # Templates (@) can't be scored without an instance.
     local -a _units=()
@@ -2386,7 +2386,7 @@ _section_unit_exposure() {
         beesd-setup.service flatpak-update-system.service 2>/dev/null \
         | awk '{print $1}' | grep -vE '@|^shani-test-')
     if (( ${#_units[@]} == 0 )); then
-        _row "Exposure" "--  no ShaniOS service units installed"
+        _row "Exposure" "--  no Shani OS service units installed"
         return 0
     fi
     # Prefer the documented --json=short output over scraping the human table.
@@ -2804,13 +2804,13 @@ _section_users() {
         _row "NOPASSWD"  "OK  no unrestricted passwordless sudo"
     fi
     # Files in /etc/sudoers.d/ must be 0440 or 0750 (root:root) — lynis FILE-7524.
-    # Arch Linux and ShaniOS ship sudoers.d files as 0750 by default; 0440/0400 also fine.
+    # Arch Linux and Shani OS ship sudoers.d files as 0750 by default; 0440/0400 also fine.
     if [[ -d /etc/sudoers.d ]]; then
         local _sudoers_bad=()
         while IFS= read -r _sf; do
             [[ -f "$_sf" ]] || continue
             local _mode; _mode=$(stat -c '%a' "$_sf" 2>/dev/null || echo "")
-            # Acceptable: 0440, 0400, 0750 (Arch/ShaniOS default)
+            # Acceptable: 0440, 0400, 0750 (Arch/Shani OS default)
             if [[ -n "$_mode" && "$_mode" != "440" && "$_mode" != "400" && "$_mode" != "750" ]]; then
                 _sudoers_bad+=("$(basename "$_sf"):${_mode}")
             fi
@@ -3057,7 +3057,7 @@ _section_groups() {
         for grp in "${groups_missing[@]}"; do
             case "$grp" in
                 nixbld)   _row2 "!!  nixbld missing — 'nix build' and nix-daemon will fail"
-                          _rec "Group 'nixbld' missing — should be in ShaniOS base image; run: groupadd -r nixbld" ;;
+                          _rec "Group 'nixbld' missing — should be in Shani OS base image; run: groupadd -r nixbld" ;;
                 kvm)      _row2 "!!  kvm missing — /dev/kvm inaccessible, VMs broken"
                           _rec "Group 'kvm' missing — should be in base image; run: groupadd -r kvm" ;;
                 video)    _row2 "!!  video missing — GPU/display access broken"
@@ -5781,8 +5781,8 @@ _section_network() {
     fi
     # openresolv (resolvconf) — Shanios uses this, NOT systemd-resolved
     if systemctl is-active --quiet systemd-resolved 2>/dev/null; then
-        _row "DNS"        "!!  systemd-resolved active — not supported on ShaniOS"
-        _rec "systemd-resolved conflicts with ShaniOS openresolv — disable: systemctl disable --now systemd-resolved"
+        _row "DNS"        "!!  systemd-resolved active — not supported on Shani OS"
+        _rec "systemd-resolved conflicts with Shani OS openresolv — disable: systemctl disable --now systemd-resolved"
     fi
     # Determine who is expected to own resolv.conf based on NM dns= setting
     local _nm_dns_resolv; _nm_dns_resolv=$(_nm_dns)
@@ -6069,7 +6069,7 @@ _section_audio_display() {
             if find /sys/class/sound/ -name "hwC*D*" 2>/dev/null | head -1 | \
                xargs -r sh -c 'cat "$1/chip_name" 2>/dev/null' _ | grep -qi "sof\|hda-dsp"; then
                 _row "sof-fw"     "!   SOF audio device present but sof-firmware not installed"
-                _rec "sof-firmware missing — add to ShaniOS base image for Intel audio support"
+                _rec "sof-firmware missing — add to Shani OS base image for Intel audio support"
             fi
         fi
     fi
@@ -6393,7 +6393,7 @@ _section_package_managers() {
         fi
     elif _svc_present snapd; then _row "Snap"       "~~  @snapd subvolume not mounted"
     fi
-    # @nix subvolume is pre-created on ShaniOS — always check.
+    # @nix subvolume is pre-created on Shani OS — always check.
     if ! findmnt -n /nix &>/dev/null; then
         _row "Nix"   "!!  @nix subvolume not mounted — Nix package manager unavailable"
         _rec "Mount @nix: check fstab entry for /nix"
@@ -7205,7 +7205,7 @@ _section_firmware() {
                 _row "CPU ucode"   "OK  amd-ucode present${_uv:+  (rev ${_uv})}"
             else
                 _row "CPU ucode"   "!   amd-ucode not installed — CPU mitigations may be incomplete"
-                _rec "amd-ucode not found — add to ShaniOS base image and regenerate UKI"
+                _rec "amd-ucode not found — add to Shani OS base image and regenerate UKI"
             fi ;;
         GenuineIntel)
             if [[ -f /boot/intel-ucode.img ]] || [[ -d /usr/lib/firmware/intel-ucode ]]; then
@@ -7213,7 +7213,7 @@ _section_firmware() {
                 _row "CPU ucode"   "OK  intel-ucode present${_uv:+  (rev ${_uv})}"
             else
                 _row "CPU ucode"   "!   intel-ucode not installed — CPU mitigations may be incomplete"
-                _rec "intel-ucode not found — add to ShaniOS base image and regenerate UKI"
+                _rec "intel-ucode not found — add to Shani OS base image and regenerate UKI"
             fi ;;
     esac
 
@@ -8234,7 +8234,7 @@ _report_init() {
 security_report() {
     _report_init
 
-    _focused_header "ShaniOS Security Report"
+    _focused_header "Shani OS Security Report"
 
     _section_immutability || true
     _section_secureboot         "$booted" uki_booted_bad "$hibernate_stale"
@@ -8260,7 +8260,7 @@ security_report() {
 system_info() {
     _report_init
 
-    _focused_header "ShaniOS System Status"
+    _focused_header "Shani OS System Status"
     _section_os_slots           "$booted"
     _section_boot_health || true
     _section_boot_entries || true
@@ -8814,7 +8814,7 @@ show_journal() {
 
     echo ""
     printf "  ${_C_BOLD}┌──────────────────────────────────────────────┐${_C_RESET}\n"
-    printf "  ${_C_BOLD}│  %-44s│${_C_RESET}\n" "ShaniOS Journal — ${level} and above"
+    printf "  ${_C_BOLD}│  %-44s│${_C_RESET}\n" "Shani OS Journal — ${level} and above"
     printf "  ${_C_BOLD}│  ${_C_DIM}%-44s${_C_BOLD}│${_C_RESET}\n" "$(date '+%Y-%m-%d %H:%M')"
     printf "  ${_C_BOLD}└──────────────────────────────────────────────┘${_C_RESET}\n"
 
@@ -8928,7 +8928,7 @@ show_history() {
 
     echo ""
     printf "  ${_C_BOLD}┌──────────────────────────────────────────────┐${_C_RESET}\n"
-    printf "  ${_C_BOLD}│  %-44s│${_C_RESET}\n" "ShaniOS Deploy History"
+    printf "  ${_C_BOLD}│  %-44s│${_C_RESET}\n" "Shani OS Deploy History"
     printf "  ${_C_BOLD}└──────────────────────────────────────────────┘${_C_RESET}\n"
 
     if [[ ! -f "$DEPLOY_LOG" ]]; then
@@ -9065,7 +9065,7 @@ analyze_storage() {
 
     echo ""
     printf "  ${_C_BOLD}┌──────────────────────────────────────────────┐${_C_RESET}\n"
-    printf "  ${_C_BOLD}│  %-44s│${_C_RESET}\n" "ShaniOS Storage Analysis"
+    printf "  ${_C_BOLD}│  %-44s│${_C_RESET}\n" "Shani OS Storage Analysis"
     printf "  ${_C_BOLD}│  ${_C_DIM}%-44s${_C_BOLD}│${_C_RESET}\n" "$(date '+%Y-%m-%d %H:%M')"
     printf "  ${_C_BOLD}└──────────────────────────────────────────────┘${_C_RESET}\n"
     # Re-initialise recommendations so they print at the end of this run
@@ -9396,7 +9396,7 @@ boot_report() {
     _set_section "boot"
     _report_init
 
-    _focused_header "ShaniOS Boot Report"
+    _focused_header "Shani OS Boot Report"
 
     _section_os_slots          "$booted"
     _section_boot_health || true
@@ -9414,7 +9414,7 @@ boot_report() {
 network_report() {
     _set_section "network"
     _recs_reset
-    _focused_header "ShaniOS Network Report"
+    _focused_header "Shani OS Network Report"
 
     _section_network || true
     _section_servers || true
@@ -9429,7 +9429,7 @@ hardware_report() {
     _set_section "hardware"
     _report_init
 
-    _focused_header "ShaniOS Hardware Report"
+    _focused_header "Shani OS Hardware Report"
 
     _section_hardware || true
     _section_disk              "$booted" hibernate_stale "$uki_booted_bad"
@@ -9444,7 +9444,7 @@ hardware_report() {
 packages_report() {
     _set_section "packages"
     _recs_reset
-    _focused_header "ShaniOS Package Report"
+    _focused_header "Shani OS Package Report"
 
     _section_package_managers || true
     _section_backup_tools || true
@@ -9745,7 +9745,7 @@ usage() {
     cat <<EOF
 Usage: $(basename "$0") [OPTIONS]
 
-  ShaniOS system health, security, and diagnostics.
+  Shani OS system health, security, and diagnostics.
 
 Options:
   (no args)               Full system status report

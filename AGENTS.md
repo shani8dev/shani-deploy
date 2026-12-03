@@ -52,6 +52,15 @@ boot target, and rolls back on failure. A bug here can leave a real machine
 unbootable, not just misbehaving software — treat every change with that
 weight, not as ordinary shell scripting.
 
+`dracut/99shanios/` is the initramfs half of the same job (boot-failure
+markers, the `/etc` overlay, in-initramfs recovery of the boot default). It
+moved here from shani-install-media's image overlay on 2026-12-03 (its older
+history is in that repo's log) and the package installs it to
+`/usr/lib/dracut/modules.d/99shanios`. No image overlay may ship a copy:
+overlays are applied after packages and would replace it
+(`tests/test-boot-default-entry-id.sh` checks this). To try a module change in
+a real boot, use shani-testbed's `boot-probes/install-module-into-slot.sh`.
+
 ## Empirical verification (mandatory)
 
 **Reading code is analysis; running code is verification.** A change is not
@@ -2605,7 +2614,7 @@ Implementation priorities are per `../IMPLEMENTATION-ROADMAP.md` (master roadmap
   overlay's upper layer against the booted slot's own /etc (read through a
   non-recursive bind of `/`). `restore` only queues into
   `/data/etc-restore-pending`; the initramfs applies it before mounting /etc
-  (shani-install-media `99shanios/shanios-overlay-etc.sh`). PROTECTED paths
+  (`dracut/99shanios/shanios-overlay-etc.sh`, in this repo since 2026-12-03). PROTECTED paths
   (passwd/shadow/group/gshadow/subuid/subgid, machine-id, crypttab,
   `secureboot/*`) are listed but refused; SECRET ones never show content.
   Measured in a privileged container on a real overlay: modified/added/removed

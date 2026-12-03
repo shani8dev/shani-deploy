@@ -661,7 +661,7 @@ get_booted_subvol() {
         subvol=$(btrfs subvolume get-default / 2>/dev/null | awk '{gsub(/@/,""); print $NF}')
     fi
     if [[ -z "$subvol" ]]; then
-        die "Cannot detect booted subvolume — /proc/cmdline has no subvol= and btrfs get-default returned nothing. Check that the system booted from a ShaniOS slot."
+        die "Cannot detect booted subvolume — /proc/cmdline has no subvol= and btrfs get-default returned nothing. Check that the system booted from a Shani OS slot."
     fi
     echo "$subvol"
 }
@@ -2233,6 +2233,10 @@ EOF
         # Same directory for the temp, so the rename is atomic - the ESP holds
         # either the old loader.conf or the new one, never a partial one.
         if grep -v "^default " "$loader_conf" > "${loader_conf}.tmp"; then
+            # The old installer default showed the text menu for 5 s on every
+            # boot. Hidden now (hold Space for the menu); a timeout the owner
+            # chose is any other value and is left alone.
+            sed -i 's/^timeout 5$/timeout menu-hidden/' "${loader_conf}.tmp"
             echo "default ${loader_default}" >> "${loader_conf}.tmp"
             if ! mv -f "${loader_conf}.tmp" "$loader_conf"; then
                 rm -f "${loader_conf}.tmp"
@@ -2243,7 +2247,7 @@ EOF
             log_warn "could not stage the new loader.conf - the existing one is untouched"
         fi
     else
-        printf 'default %s\ntimeout 5\nconsole-mode max\neditor 0\nauto-entries 0\nbeep 0\n' \
+        printf 'default %s\ntimeout menu-hidden\nconsole-mode max\neditor 0\nauto-entries 0\nbeep 0\n' \
             "${loader_default}" > "$loader_conf"
     fi
     log_verbose "loader.conf default set to ${loader_default}"
@@ -4534,7 +4538,7 @@ schedule_reboot_timer() {
 
     if systemd-run --unit=shanios-auto-reboot \
         --on-active="${AUTO_REBOOT_DELAY}" \
-        --description="ShaniOS scheduled reboot after successful deployment" \
+        --description="Shani OS scheduled reboot after successful deployment" \
         systemctl reboot &>/dev/null; then
         log_success "Automatic reboot armed — system will reboot in $(format_duration "$AUTO_REBOOT_DELAY")"
         log "To cancel: systemctl stop shanios-auto-reboot.timer"

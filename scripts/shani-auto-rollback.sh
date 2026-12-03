@@ -27,6 +27,14 @@
 # need to duplicate that direction logic here, only decide WHETHER to call
 # shani-deploy --rollback at all.
 
+# Plymouth draws the boot/shutdown screen; while it is up (emergency mode,
+# early boot) the message goes there instead of only to text terminals.
+splash_msg() {
+    command -v plymouth >/dev/null 2>&1 && plymouth --ping 2>/dev/null \
+        && plymouth display-message --text="$*" 2>/dev/null
+    return 0
+}
+
 _load_ini_config() {
     local conf_file="$1" section="" line key value
     while IFS= read -r line || [[ -n "$line" ]]; do
@@ -140,7 +148,8 @@ if [ "$RECORDED_FAILED" != "blue" ] && [ "$RECORDED_FAILED" != "green" ]; then
 fi
 
 logger -t shani-auto-rollback "Confirmed failure marker: recorded='@${RECORDED_FAILED}' booted='@${BOOTED_SLOT}' kind=${FAILURE_KIND} — running automatic rollback."
-command -v wall >/dev/null 2>&1 && wall "ShaniOS: a boot failure was detected (@${RECORDED_FAILED}, ${FAILURE_KIND}). Running automatic recovery now — see 'journalctl -t shani-auto-rollback' for details." 2>/dev/null || true
+splash_msg "A boot problem was found - restoring the last working version of Shani OS"
+command -v wall >/dev/null 2>&1 && wall "Shani OS: a boot failure was detected (@${RECORDED_FAILED}, ${FAILURE_KIND}). Running automatic recovery now — see 'journalctl -t shani-auto-rollback' for details." 2>/dev/null || true
 
 # Deliberately NOT `shani-deploy --rollback 2>&1 | logger ...; if [ $? ...`
 # — a pipeline's exit status without `pipefail` reflects the LAST command
@@ -157,10 +166,10 @@ echo "$_rollback_output" | logger -t shani-auto-rollback
 if [ "$_rollback_rc" -eq 0 ]; then
     touch "$AUTO_ROLLBACK_DONE_FILE" 2>/dev/null || true
     logger -t shani-auto-rollback "Automatic rollback completed successfully."
-    command -v wall >/dev/null 2>&1 && wall "ShaniOS: automatic recovery completed. Reboot to return to a known-good state. See 'journalctl -t shani-auto-rollback' for details." 2>/dev/null || true
+    command -v wall >/dev/null 2>&1 && wall "Shani OS: automatic recovery completed. Reboot to return to a known-good state. See 'journalctl -t shani-auto-rollback' for details." 2>/dev/null || true
 else
     touch "$AUTO_ROLLBACK_DONE_FILE" 2>/dev/null || true
     logger -t shani-auto-rollback "ERROR: automatic rollback FAILED (see the shani-deploy output logged above). Manual intervention required: run 'shani-deploy --rollback' or check logs. Not retrying again this boot to avoid repeating a failing operation."
-    command -v wall >/dev/null 2>&1 && wall "ShaniOS: automatic rollback FAILED. Manual intervention required — see 'journalctl -t shani-auto-rollback'." 2>/dev/null || true
+    command -v wall >/dev/null 2>&1 && wall "Shani OS: automatic rollback FAILED. Manual intervention required — see 'journalctl -t shani-auto-rollback'." 2>/dev/null || true
     exit 1
 fi

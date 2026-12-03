@@ -44,12 +44,11 @@ sources() {
 
 # ---------------------------------------------------------------- 1. the hook
 echo "== the dracut failover hook"
-HOOK=$(find "$WS/shani-install-media" -name 'shanios-boot-failure-hook.sh' 2>/dev/null | head -1)
-if [[ ! -d $WS/shani-install-media ]]; then
-  # shani-deploy's own CI checks out this repo alone; the hook is the other repo's
-  echo "  skip  no shani-install-media checkout beside this one - the hook is not checked"
-elif [[ -z $HOOK ]]; then
-  no "the hook is present" "shanios-boot-failure-hook.sh not found under shani-install-media"
+# The hook ships from this repo (dracut/99shanios), so it is always checked.
+HOOK="$(cd "$(dirname "$0")/.." && pwd)/dracut/99shanios/shanios-boot-failure-hook.sh"
+[[ -f $HOOK ]] || HOOK=""
+if [[ -z $HOOK ]]; then
+  no "the hook is present" "dracut/99shanios/shanios-boot-failure-hook.sh not found in shani-deploy"
 else
   h="${HOOK#$WS/}"
   grep -qE 'FALLBACK="\$\{N\}\.conf"' "$HOOK" \
@@ -141,20 +140,24 @@ while IFS= read -r f; do
 done < <(sources)
 (( bad == 0 )) && ok "no workspace source writes a stem, glob or +N-M as a boot default"
 
-# ------------------------------------------- 5. no profile re-shadows shared
+# ------------------------------------------- 5. no overlay shadows the package
+# The 99shanios module ships in this repo (dracut/99shanios, packaged to
+# /usr/lib/dracut/modules.d/). The image overlays are copied AFTER packages are
+# installed (build-base-image.sh), so any overlay copy would replace it.
 echo
-echo "== no profile overlay duplicates the shared module"
-shared="$WS/shani-install-media/image_profiles/shared/overlay/rootfs/usr/lib/dracut/modules.d/99shanios"
+echo "== no image overlay ships its own 99shanios module"
+[[ -f "$(dirname "$0")/../dracut/99shanios/module-setup.sh" ]] \
+  && ok "the module is in this repo (dracut/99shanios)" \
+  || no "dracut/99shanios/module-setup.sh" "the module must ship from shani-deploy"
 dupes=0
 while IFS= read -r d; do
   [[ -n $d && -d "$d" ]] || continue
   rel="${d#"$WS"/shani-install-media/image_profiles/}"
-  n=$(find "$d" -type f | wc -l)
-  no "$rel: must not shadow the shared module" \
-     "$n file(s) here overwrite shared, applied AFTER it (build-base-image.sh:276-283)"
+  no "$rel: must not ship the module" \
+     "$(find "$d" -type f | wc -l) file(s) here would overwrite shani-deploy's packaged copy"
   dupes=1
-done < <(find "$WS/shani-install-media/image_profiles" -mindepth 3 -type d -name '99shanios' 2>/dev/null | grep -v '/shared/')
-(( dupes == 0 )) && ok "no profile overlay re-shadows the shared 99shanios module"
+done < <(find "$WS/shani-install-media/image_profiles" -type d -name '99shanios' 2>/dev/null)
+(( dupes == 0 )) && ok "no image overlay shadows the packaged 99shanios module"
 
 echo
 echo "${pass} passed, ${fail} failed"

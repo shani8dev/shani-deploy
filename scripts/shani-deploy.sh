@@ -3944,7 +3944,8 @@ try_zsync2_download() {
     # straight to seeding + fetch — we already know a new version exists
     # (that's why download_update was called at all), and without this flag
     # zsync2 can exit 0 without ever writing OUTPUT_PATH.
-    if timeout 3600 zsync2 --force-update "${seed_args[@]}" --output "$tmp_output" "$zsync_url" \
+    # --foreground: zsync2 draws its progress on the terminal (see the extraction)
+    if timeout --foreground 3600 zsync2 --force-update "${seed_args[@]}" --output "$tmp_output" "$zsync_url" \
         && [[ -s "$tmp_output" ]]; then
         mv "$tmp_output" "$output"
         log_success "zsync2 differential download complete: $(format_bytes "$(get_file_size "$output")")"
@@ -4333,8 +4334,14 @@ deploy_update() {
     else
         local start
         start=$(date +%s)
+        # --foreground: without it timeout runs zstd in a background process
+        # group, and a background process that writes to the terminal (zstd's
+        # progress on stderr) is stopped by SIGTTOU - nothing continues it, so
+        # the pipe stayed empty until the timeout (0 B for 30 min, the
+        # 2026-12-04 promotion gates). -q and </dev/null keep zstd off the
+        # terminal altogether; pv shows the progress.
         if (( HAS_PV )); then
-            timeout "$EXTRACTION_TIMEOUT" zstd -d --long=31 -T0 "$DOWNLOAD_DIR/$IMAGE_NAME" -c | \
+            timeout --foreground "$EXTRACTION_TIMEOUT" zstd -q -d --long=31 -T0 "$DOWNLOAD_DIR/$IMAGE_NAME" -c </dev/null | \
                 pv -p -t -e -r -b | btrfs receive "$temp" || {
                 # || true: already in the extraction-failure cleanup path (about
                 # to die() with a clear message below) -- a cleanup failure here
@@ -4346,7 +4353,7 @@ deploy_update() {
                 die "Extraction failed or timed out (limit: ${EXTRACTION_TIMEOUT}s) — image may be corrupt, try re-downloading"
             }
         else
-            timeout "$EXTRACTION_TIMEOUT" zstd -d --long=31 -T0 "$DOWNLOAD_DIR/$IMAGE_NAME" -c | \
+            timeout --foreground "$EXTRACTION_TIMEOUT" zstd -q -d --long=31 -T0 "$DOWNLOAD_DIR/$IMAGE_NAME" -c </dev/null | \
                 btrfs receive "$temp" || {
                 # || true: already in the extraction-failure cleanup path (about
                 # to die() with a clear message below) -- a cleanup failure here

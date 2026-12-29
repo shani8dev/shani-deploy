@@ -148,28 +148,45 @@ fi
 # error to upsmon - so the UPS is never monitored and nothing says so.
 out=$(_f 'MONITOR myups@localhost 1 monuser pw master\n' nut-upsmon-conf)
 [[ $? -eq 0 ]] && ok "a complete MONITOR line is accepted" || no "complete MONITOR" "$out"
-out=$(_f 'MONITOR myups@localhost monuser\n' --check-nut-upsmon-conf)
+out=$(_f 'MONITOR myups@localhost monuser\n' nut-upsmon-conf)
 [[ $? -ne 0 ]] && ok "a short MONITOR (3 values) is refused" || no "short MONITOR" "exit 0"
-out=$(_f 'MONITOR myups@localhost 1 monuser pw bogus\n' --check-nut-upsmon-conf)
+out=$(_f 'MONITOR myups@localhost 1 monuser pw bogus\n' nut-upsmon-conf)
 [[ $? -ne 0 ]] && ok "a MONITOR with a bad role is refused" || no "bad role" "exit 0"
+# NUT 2.8 writes "primary"; refusing it refused a current, valid file
+out=$(_f 'MONITOR myups@localhost 1 monuser pw primary\n' nut-upsmon-conf)
+[[ $? -eq 0 ]] && ok "a primary MONITOR is accepted" || no "primary MONITOR" "$out"
+
+# the full save: the password line stays root:nut 0640, and a file that drops
+# its MONITOR line is refused (an editor that could not read the file once
+# sent its seven policy keys alone, and NUT would have watched nothing)
+if [[ -d /etc/nut ]]; then
+    printf 'MONITOR myups@localhost 1 upsmon pw primary\nMINSUPPLIES 1\n' | "$H" --target nut_upsmon_conf >/tmp/nut.log 2>&1
+    [[ $? -eq 0 ]] && ok "upsmon.conf with a primary MONITOR saves" || no "upsmon save" "$(tail -3 /tmp/nut.log)"
+    want="640 root:root"; getent group nut >/dev/null && want="640 root:nut"
+    got=$(stat -c '%a %U:%G' /etc/nut/upsmon.conf)
+    [[ "$got" == "$want" ]] && ok "upsmon.conf is $want (it holds the UPS password)" || no "upsmon mode" "$got"
+    out=$(printf 'MINSUPPLIES 1\nPOLLFREQ 5\n' | "$H" --target nut_upsmon_conf 2>&1)
+    [[ $? -ne 0 ]] && grep -q '^MONITOR ' /etc/nut/upsmon.conf \
+        && ok "a save that drops MONITOR is refused, the file untouched" || no "MONITOR dropped" "$out"
+fi
 
 out=$(_f 'MINSUPPLIES 0\n' nut-upsmon-conf)
 [[ $? -ne 0 ]] && ok "MINSUPPLIES 0 is refused (nothing can trigger)" || no "MINSUPPLIES 0" "exit 0"
-out=$(_f 'MINSUPPLIES many\n' --check-nut-upsmon-conf)
+out=$(_f 'MINSUPPLIES many\n' nut-upsmon-conf)
 [[ $? -ne 0 ]] && ok "a non-numeric MINSUPPLIES is refused" || no "non-numeric" "exit 0"
-out=$(_f 'DEADTIME often\n' --check-nut-upsmon-conf)
+out=$(_f 'DEADTIME often\n' nut-upsmon-conf)
 [[ $? -ne 0 ]] && ok "a non-numeric DEADTIME is refused" || no "DEADTIME text" "exit 0"
-out=$(_f 'BOGUSKEY 1\n' --check-nut-upsmon-conf)
+out=$(_f 'BOGUSKEY 1\n' nut-upsmon-conf)
 [[ $? -ne 0 ]] && ok "an unknown directive is refused" || no "unknown key" "exit 0"
 # Unquoted, only the first word is a command and the rest become arguments
 # nothing reads - a shutdown that never happens.
-out=$(_f 'SHUTDOWNCMD /sbin/shutdown -h now\n' --check-nut-upsmon-conf)
+out=$(_f 'SHUTDOWNCMD /sbin/shutdown -h now\n' nut-upsmon-conf)
 [[ $? -ne 0 ]] && ok "an unquoted SHUTDOWNCMD is refused" || no "unquoted cmd" "exit 0"
-out=$(_f 'POWERDOWNFLAG killpower\n' --check-nut-upsmon-conf)
+out=$(_f 'POWERDOWNFLAG killpower\n' nut-upsmon-conf)
 [[ $? -ne 0 ]] && ok "a relative POWERDOWNFLAG is refused" || no "relative flag" "exit 0"
 # KEY = value is the OTHER format. Accepting it here would mean the parser has
 # drifted into the INI shape and upsmon would read nothing.
-out=$(_f 'MINSUPPLIES = 1\n' --check-nut-upsmon-conf)
+out=$(_f 'MINSUPPLIES = 1\n' nut-upsmon-conf)
 [[ $? -ne 0 ]] && ok "KEY = value is refused (wrong format for this file)" || no "ini shape" "exit 0"
 out=$(_f 'MINSUPPLIES 2\nDEADTIME 15\n' nut-upsmon-conf)
 [[ $? -eq 0 ]] && ok "a valid policy fragment is accepted" || no "valid fragment" "$out"
@@ -182,14 +199,14 @@ out=$(_f '[myups]\n\tdriver = usbhid-ups\n\tport = auto\n' nut-ups-conf)
 # the real ups.conf rather than a fixture.
 out=$(_f 'maxretry = 3\n[myups]\n\tdriver = usbhid-ups\n\tport = auto\n' nut-ups-conf)
 [[ $? -eq 0 ]] && ok "a global before the first section is accepted" || no "global directive" "$out"
-out=$(_f 'driver = usbhid-ups\n' --check-nut-ups-conf)
+out=$(_f 'driver = usbhid-ups\n' nut-ups-conf)
 [[ $? -ne 0 ]] && ok "a non-global key outside a section is refused" || no "outside section" "exit 0"
-out=$(_f '[myups]\n\tdriver = nosuchdriver\n\tport = auto\n' --check-nut-ups-conf)
+out=$(_f '[myups]\n\tdriver = nosuchdriver\n\tport = auto\n' nut-ups-conf)
 [[ $? -ne 0 ]] && ok "an unknown driver is refused" || no "bad driver" "exit 0"
 # A device name becomes part of a path (/var/state/ups/<name>), so it is confined.
-out=$(_f '[../etc]\n\tdriver = usbhid-ups\n\tport = auto\n' --check-nut-ups-conf)
+out=$(_f '[../etc]\n\tdriver = usbhid-ups\n\tport = auto\n' nut-ups-conf)
 [[ $? -ne 0 ]] && ok "a path-escaping UPS name is refused" || no "escaping name" "exit 0"
-out=$(_f '[myups]\n\tdriver = usbhid-ups\n\tport =\n' --check-nut-ups-conf)
+out=$(_f '[myups]\n\tdriver = usbhid-ups\n\tport =\n' nut-ups-conf)
 [[ $? -ne 0 ]] && ok "an empty port is refused" || no "empty port" "exit 0"
 # upsd.users is deliberately NOT a target: it holds the credential that can force
 # a UPS power-down, generated per-install by shani-settings' hook.
@@ -206,7 +223,7 @@ out=$(_f 'IRQBALANCE_BANNED_CPULIST=0-3
 out=$(_f 'IRQBALANCE_BANNED_CPUS=abc
 ' irqbalance-env)
 [[ $? -ne 0 ]] && ok "a non-numeric CPU list is refused" || no "bad CPU list" "exit 0"
-out=$(_f 'IRQBALANCE_ONESHOT=yes\n' --check-irqbalance-env)
+out=$(_f 'IRQBALANCE_ONESHOT=yes\n' irqbalance-env)
 [[ $? -ne 0 ]] && ok "ONESHOT=yes is refused"          || no "ONESHOT yes" "exit 0"
 # The control for the whole reason this target refuses ARGS: the unit's line is
 # unquoted, and systemd passes an unquoted $VAR as exactly ONE argument.

@@ -127,7 +127,9 @@ target_mode() {
         pam_yubico)        printf '0644' ;;
         krb5_conf)         printf '0644' ;;
         irqbalance_env)    printf '0644' ;;
-        nut_upsmon_conf)   printf '0644' ;;
+        # upsmon.conf holds the UPS password on its MONITOR line: root and the
+        # nut group only, as Arch's nut package ships it (0644 published it)
+        nut_upsmon_conf)   printf '0640' ;;
         nut_ups_conf)      printf '0644' ;;
         *)                 return 1 ;;
     esac
@@ -568,8 +570,10 @@ RBWARNTIME REPLBATT RUN SHUTDOWN SHUTDOWNCMD SHUTDOWNEXIT SYSLOG UPS WALL WARNIN
                     printf '%s: %s line %s: MONITOR takes 6 fields (system powervalue user password master|slave)\n' \
                         "$PROG" "$where" "$lineno" >&2
                     return 1; }
-                [[ "$role" == "master" || "$role" == "secondary" ]] || {
-                    printf '%s: %s line %s: MONITOR role must be master or secondary, got %s\n' \
+                # NUT 2.8 writes primary/secondary and still reads master/slave;
+                # accepting only two of the four refused a current, valid file
+                [[ "$role" == primary || "$role" == master || "$role" == secondary || "$role" == slave ]] || {
+                    printf '%s: %s line %s: MONITOR role must be primary or secondary, got %s\n' \
                         "$PROG" "$where" "$lineno" "${role:-<empty>}" >&2
                     return 1; }
                 [[ -n "$_pv" ]] || {
@@ -1158,6 +1162,17 @@ if [[ ${#PRE_VALIDATOR_CMD[@]} -gt 0 ]]; then
         exec 5<>"$probe" || die "could not open ${probe}"
         validate_arg="/dev/fd/5"
     fi
+    # upsmon.conf: a new file without the MONITOR line the installed one has
+    # would leave NUT watching nothing and the machine not shutting down in a
+    # power cut (an editor that could not read the file once sent just its
+    # seven policy keys). A stock file, every MONITOR commented out, can still
+    # be edited before a UPS is set up.
+    if [[ "$target" == nut_upsmon_conf && -f "$path" ]] \
+        && grep -qE '^[[:space:]]*MONITOR[[:space:]]' -- "$path" \
+        && ! grep -qE '^[[:space:]]*MONITOR[[:space:]]' -- "$tmp"; then
+        log "refusing ${path}: the new content drops its MONITOR line; nothing was installed"
+        exit 1
+    fi
     log "validating ${target} with '${PRE_VALIDATOR_CMD[*]} ${validate_arg}'"
     if out="$("${PRE_VALIDATOR_CMD[@]}" "$validate_arg" 2>&1)"; then
         if [[ -n "$out" ]]; then printf '%s\n' "$out" >&2; fi
@@ -1280,7 +1295,11 @@ fi
 #    file is never visible at the target path with the wrong mode.
 commit_started=1
 chmod "$mode" "$tmp" || die "could not set mode ${mode} on ${tmp}"
-chown root:root "$tmp" || die "could not set root:root on ${tmp}"
+owner=root:root
+if [[ "$target" == nut_upsmon_conf ]] && getent group nut >/dev/null; then
+    owner=root:nut   # upsmon drops to the nut user and re-reads its config
+fi
+chown "$owner" "$tmp" || die "could not set ${owner} on ${tmp}"
 mv -f -- "$tmp" "$path" || die "could not commit ${path}"
 tmp=""   # consumed by the rename; nothing left to clean up
 

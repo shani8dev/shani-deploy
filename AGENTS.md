@@ -2375,7 +2375,7 @@ the reasoning is not re-derived.
 
 ## Garuda Cross-Reference Findings (added 2026-09-17)
 
-Based on a full scan of 29 garuda-linux repos mapped against shani (see `../garuda-catalog.md` — 29 repos, not 34; several user-listed names don't exist). See `../garuda-mapping-analysis.md` and `../deep-analysis.md` for full details. Garuda-tools is the most directly comparable repo — both handle system deployment and boot management.
+Based on a full scan of 29 garuda-linux repos mapped against shani (29 repos, not 34; several user-listed names don't exist). Garuda-tools is the most directly comparable repo — both handle system deployment and boot management.
 
 ### 🟡 HIGH: Config & tooling gaps vs garuda-tools
 
@@ -2407,7 +2407,7 @@ Based on a full scan of 29 garuda-linux repos mapped against shani (see `../garu
 
 ### 🔍 Re-Scan Findings (2026-09-17)
 
-Re-scan against `../garuda-catalog.md` (29 repos, not 34). **Confirmed mappings: garuda-tools** ✅ (exists — `bin/` has buildpkg, buildiso, buildtree, checkpkg, garuda-chroot, signiso, signpkgs, deployiso, testiso, checksumiso) and **garuda-upgrade-adviser** ✅ (exists — minimal shell tool advising on upgrade safety, packaged in AUR).
+Re-scanned against the garuda catalog (29 repos, not 34). **Confirmed mappings: garuda-tools** ✅ (exists — `bin/` has buildpkg, buildiso, buildtree, checkpkg, garuda-chroot, signiso, signpkgs, deployiso, testiso, checksumiso) and **garuda-upgrade-adviser** ✅ (exists — minimal shell tool advising on upgrade safety, packaged in AUR).
 
 **New gaps** (garuda has, shani-deploy lacks):
 
@@ -2428,15 +2428,15 @@ Re-scan against `../garuda-catalog.md` (29 repos, not 34). **Confirmed mappings:
 
 ### 📋 Implementation Roadmap (2026-09-17)
 
-Implementation priorities are per `../IMPLEMENTATION-ROADMAP.md` (master roadmap for the whole shani ecosystem).
+Priorities come from the 2026-09-17 ecosystem roadmap. The survey and roadmap files behind this section are no longer kept; the findings stand as recorded then.
 
-1. **CI Workflows** (P1, ~2-3 days) — Currently no CI at all; verification is entirely manual. Wire `tests/test-deploy-state.sh` into CI for the unit-level state/marker tests (currently the only fast, container-free test). This is safety-critical code where a regression can leave a real machine unbootable — automated regression detection is not optional. Use `shani-ci-commons` templates. Source: IMPLEMENTATION-ROADMAP.md #7.
+1. **CI Workflows** (P1, ~2-3 days) — Currently no CI at all; verification is entirely manual. Wire `tests/test-deploy-state.sh` into CI for the unit-level state/marker tests (currently the only fast, container-free test). This is safety-critical code where a regression can leave a real machine unbootable — automated regression detection is not optional. Use `shani-ci-commons` templates. Source: the 2026-09 roadmap #7.
 
-2. **Centralized Config** (P1, ~1-2 days) — Create `/etc/shani/shani.conf` (INI format) with `[deploy]`, `[health]`, and `[update]` sections, env-var overrides for each key. Adapted from garuda-tools' `garuda-tools.conf` pattern but scoped to deploy/build tools only — **not** for `shani-settings`, which uses `/etc` overlay correctly and is a different (valid) architecture. Eliminates hardcoded paths and scattered env vars. Source: IMPLEMENTATION-ROADMAP.md #12.
+2. **Centralized Config** (P1, ~1-2 days) — Create `/etc/shani/shani.conf` (INI format) with `[deploy]`, `[health]`, and `[update]` sections, env-var overrides for each key. Adapted from garuda-tools' `garuda-tools.conf` pattern but scoped to deploy/build tools only — **not** for `shani-settings`, which uses `/etc` overlay correctly and is a different (valid) architecture. Eliminates hardcoded paths and scattered env vars. Source: the 2026-09 roadmap #12.
 
-3. **Upgrade Safety Adviser** (P2, ~3 days) — Adapt garuda-upgrade-adviser's pattern: a pre-upgrade check that verifies disk space, pending pacman transactions, package conflicts, and current Btrfs snapshot state before allowing `shani-update` to proceed. Integrate into the `shani-update` flow as a gate. **Note**: shani's rollback machinery already exceeds garuda-upgrade-adviser itself; this adds the pre-flight check that garuda-upgrade-adviser provides, not the rollback. Source: IMPLEMENTATION-ROADMAP.md (garuda cross-reference).
+3. **Upgrade Safety Adviser** (P2, ~3 days) — Adapt garuda-upgrade-adviser's pattern: a pre-upgrade check that verifies disk space, pending pacman transactions, package conflicts, and current Btrfs snapshot state before allowing `shani-update` to proceed. Integrate into the `shani-update` flow as a gate. **Note**: shani's rollback machinery already exceeds garuda-upgrade-adviser itself; this adds the pre-flight check that garuda-upgrade-adviser provides, not the rollback. Source: the 2026-09 roadmap (garuda cross-reference).
 
-4. **Shared CI Templates, Renovate, Conventional Commits** (P1, cross-repo) — Create `shani-ci-commons` with reusable CI templates (master #7 alone is a 2-3 day build; the Renovate #8 and commitizen #9 add-ons are short per-repo adoptions), and commitizen for conventional commit enforcement. These affect all 15 shani repos. Source: IMPLEMENTATION-ROADMAP.md #7, #8, #9.
+4. **Shared CI Templates, Renovate, Conventional Commits** (P1, cross-repo) — Create `shani-ci-commons` with reusable CI templates (master #7 alone is a 2-3 day build; the Renovate #8 and commitizen #9 add-ons are short per-repo adoptions), and commitizen for conventional commit enforcement. These affect all 15 shani repos. Source: the 2026-09 roadmap #7, #8, #9.
 
 5. **Explicit: Do NOT Port Boot-Entry/Deploy Logic from Garuda** — Shani's blue-green Btrfs deployment, automated rollback, UKI signing, and chroot detection safety are all superior to anything garuda-tools provides. The table in "What shani-deploy has that Garuda lacks" above documents this clearly. Only the **config layer** (INI config pattern) and the **upgrade-adviser pattern** (pre-flight safety check) are worth adopting from garuda — everything else in garuda's deploy/boot space would be a downgrade.
 

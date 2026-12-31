@@ -1,4 +1,4 @@
-# Dragon OS vs ShaniOS — assessment and take/reject list
+# Dragon OS vs Shani OS — assessment and take/reject list
 
 **Written 2026-10-31.** This is an ecosystem-wide assessment: a comparison
 against the Dragon OS architecture specification, an audit of every Shani
@@ -120,13 +120,13 @@ wrong.
 | `shani-wiki` | Wiki | Prose stale since 2026-04-15 (its own README says so); later commits are markup, CSS, CI and agent notes |
 | `shani-blog`, `shani-website` | Content/marketing | Not technical |
 | `shani-fleet`, `shani-insights`, `shani-platform` | Commercial fleet/analytics/server planes | Not OS |
-| `niri-remote`, `aiyantra-extra`, `garuda-clones` | Non-ShaniOS tools/reference | No bearing |
+| `niri-remote`, `aiyantra-extra`, `garuda-clones` | Non-Shani OS tools/reference | No bearing |
 
 ---
 
 ## Delta against Dragon, verified
 
-| Dragon item | ShaniOS status | Verdict |
+| Dragon item | Shani OS status | Verdict |
 |---|---|---|
 | pcrlock + signed PCR 11 + credential in initramfs | Enroll/health support exists (`gen-efi.sh` `_tpm2_pcrlock_policy_path()`; `shani-health.sh` pcrlock rows); no `systemd-measure`, no `.pcrsig`, no pcrlock phase in the initramfs (the script says so explicitly) | Take |
 | Rescue UKI in ESP | Absent; `gen-efi.sh` only says "no ESP key recovery" | Take |
@@ -134,7 +134,7 @@ wrong.
 | ENOSPC ballast, squota, 1.5× preflight | No ballast, no squota config, fixed 10 GiB gate; health checks qgroup consistency only | Take ballast + 1.5×; squota optional |
 | systemd-sysext | Absent | Take |
 | systemd-homed | Absent (health mentions only) | Defer — identity change, not additive |
-| dm-verity / EROFS | Absent. Research: dm-verity is a block-level target over a *read-only* image (EROFS/ext4/squashfs) — it cannot cover a mutable, in-place-updated btrfs root, so adopting it means rearchitecting `/usr` into a sealed image (mkosi, no pacman at runtime). `fs-verity` (file-level, btrfs since kernel 6.2) is available and could harden individual read-only files, but is not whole-filesystem. ShaniOS instead gets integrity from btrfs checksums + scrub and authenticity from GPG-signed updates + UKI signing at deploy time | Reject (rearchitecture); fs-verity noted as optional per-file hardening |
+| dm-verity / EROFS | Absent. Research: dm-verity is a block-level target over a *read-only* image (EROFS/ext4/squashfs) — it cannot cover a mutable, in-place-updated btrfs root, so adopting it means rearchitecting `/usr` into a sealed image (mkosi, no pacman at runtime). `fs-verity` (file-level, btrfs since kernel 6.2) is available and could harden individual read-only files, but is not whole-filesystem. Shani OS instead gets integrity from btrfs checksums + scrub and authenticity from GPG-signed updates + UKI signing at deploy time | Reject (rearchitecture); fs-verity noted as optional per-file hardening |
 | Reflink slot seeding / chunk deltas | Absent; zsync2 download only | Reject — depends on EROFS image |
 | Profile/edition swap | `--profile NAME` now implemented (2026-10-31): overrides the download profile and rewrites `/etc/shani-profile` only after a successful deploy; needs a testbed run before calling done | Implemented, unverified |
 | `lockdown=confidentiality` | Present in UKI cmdline (2026-10-31, configure.sh + gen-efi.sh); testbed `verify-boot` PASSED | Done |
@@ -145,7 +145,7 @@ wrong.
 | Flatpak maintenance | `flatpak update` + `flatpak uninstall --unused --delete-data` (system and user units in `shani-deploy`); `flatpak repair` now runs as a best-effort `ExecStartPre` on both units (2026-10-31), plus a generous `TimeoutStartSec` | Done |
 | Browser RAM cache | No `profile-sync-daemon` | Take |
 | ddcutil | Installed via `shani-tools-extra` (in `Packages-Extras`); no `i2c-dev` / PowerDevil integration | Small take |
-| Weekly btrfs defrag | Present (`BTRFS_DEFRAG_PERIOD="weekly"`), which breaks reflinks/dedup and adds wear; balance/scrub/trim also weekly | Review — ShaniOS-specific, not from Dragon |
+| Weekly btrfs defrag | Present (`BTRFS_DEFRAG_PERIOD="weekly"`), which breaks reflinks/dedup and adds wear; balance/scrub/trim also weekly | Review — Shani OS-specific, not from Dragon |
 | 7 GB ESP / whole-disk / single DE / boot counting / `chattr +i` / assistant rewrite | — | Reject |
 
 ---
@@ -223,12 +223,12 @@ are testable in `shani-testbed`, and neither touches the boot flip.
 
 Every claim below was checked against the working trees on 2026-10-31 (grep,
 file reads, and `pacman`/Arch-package lookups), not accepted from the spec.
-Rows marked **Match** mean ShaniOS already does it; **Take** = worth adding;
+Rows marked **Match** mean Shani OS already does it; **Take** = worth adding;
 **Reject** = rearchitecture or downgrade; **Defer** = design decision needed.
 
 ### §1 Topology & guarantees
 
-| Dragon claim | ShaniOS reality | Verdict |
+| Dragon claim | Shani OS reality | Verdict |
 |---|---|---|
 | Whole-disk ownership, 100% of the drive | `os-installer-config` supports a pre-partitioned device (`OSI_DEVICE_IS_PARTITION`) and multiple profiles; dual-boot/pre-partitioned installs are a feature | Reject |
 | Two-partition GPT, write-once geometry | `bits/part.sfdisk` is exactly 2 partitions (1 GiB ESP + root); `install.sh` runs `sfdisk` once | Match |
@@ -241,21 +241,21 @@ Rows marked **Match** mean ShaniOS already does it; **Take** = worth adding;
 
 ### §2 Base & desktop
 
-| Dragon claim | ShaniOS reality | Verdict |
+| Dragon claim | Shani OS reality | Verdict |
 |---|---|---|
-| Arch rolling via mkosi, pacman stripped at runtime | ShaniOS ships pacman and is Arch-based; `shani-core` pulls `base` etc. | Reject (rearchitecture) |
+| Arch rolling via mkosi, pacman stripped at runtime | Shani OS ships pacman and is Arch-based; `shani-core` pulls `base` etc. | Reject (rearchitecture) |
 | aarch64 (Archports) | x86_64 only (`build.sh` writes `x86_64/`) | Reject (already) |
 | Single DE: minimal KDE Plasma 6 | gnome/plasma/niri/cosmic/gamescope/kiosk/server profiles | Reject (single-DE downgrade) |
 | ddcutil + i2c-dev in PowerDevil | `ddcutil` via `shani-tools-extra` (in `Packages-Extras`); no `i2c-dev`/PowerDevil integration | Take (small) |
 
 ### §3 Storage & space guard
 
-| Dragon claim | ShaniOS reality | Verdict |
+| Dragon claim | Shani OS reality | Verdict |
 |---|---|---|
 | 7 GB FAT32 ESP | `bits/part.sfdisk`: `size=1G` | Reject (measured; 1 GiB) |
 | ESP automount, 60 s idle timeout | `gen-efi.sh`/mount uses `LABEL=shani_boot`; no automount timeout logic found | Take (optional) |
 | LUKS2 aes-xts-plain64, 512-bit, Argon2id | `configure.sh` generates `rd.luks.uuid=... rd.luks.name=...` LUKS2 entries; cipher/KDF not pinned in code (LUKS defaults) | Match (default) |
-| `@slots`/`@data`/`@home`/`@root`/`@snapshots`/`@nix`/`@swap` | ShaniOS: `@blue`/`@green`/`@data`/`@home` (and `@root`?); no `@nix`/`@swap`/`@snapshots` named; home snapshots are subvolume snapshots, not `@snapshots` | Partial |
+| `@slots`/`@data`/`@home`/`@root`/`@snapshots`/`@nix`/`@swap` | Shani OS: `@blue`/`@green`/`@data`/`@home` (and `@root`?); no `@nix`/`@swap`/`@snapshots` named; home snapshots are subvolume snapshots, not `@snapshots` | Partial |
 | `@data/.emergency_ballast` (2 GB, truncates <512 MB) | None | Take |
 | squota, 25 % ceiling on `@snapshots` | No squota config; health checks qgroup consistency only | Take (optional) |
 | beesd dedup | `beesd-setup.sh` + `shani-deploy` dedup path exists | Match |
@@ -266,7 +266,7 @@ Rows marked **Match** mean ShaniOS already does it; **Take** = worth adding;
 
 ### §4 Boot chain, TPM, LSM
 
-| Dragon claim | ShaniOS reality | Verdict |
+| Dragon claim | Shani OS reality | Verdict |
 |---|---|---|
 | pcrlock + signed PCR 11 (`.pcrsig`) | `gen-efi.sh` detects pcrlock policy and passes `--tpm2-pcrlock=`; no `systemd-measure`/`.pcrsig` anywhere; no pcrlock phase in initramfs (script says so) | Take (pcrlock phase) |
 | 6 LSMs in confidentiality mode | UKI cmdline enforces `lsm=landlock,lockdown,yama,integrity,apparmor,bpf` and now also `lockdown=confidentiality` (gen-efi.sh:638); `shani-health.sh` still advises it when Secure Boot is active and the running kernel reports `none` | Done (2026-10-31) |
@@ -276,7 +276,7 @@ Rows marked **Match** mean ShaniOS already does it; **Take** = worth adding;
 
 ### §5 State reconciliation & reset
 
-| Dragon claim | ShaniOS reality | Verdict |
+| Dragon claim | Shani OS reality | Verdict |
 |---|---|---|
 | systemd-sysusers / tmpfiles self-heal | Standard Arch/systemd; `shani-user-setup` re-seeds skel; factory reset wipes `@data` | Match-ish |
 | etc-factory OverlayFS (`/etc` over `/usr/share/factory/etc`) | `/etc` is an overlay over `@data` (upper) + lower; `configure.sh` sets it up | Match |
@@ -285,14 +285,14 @@ Rows marked **Match** mean ShaniOS already does it; **Take** = worth adding;
 
 ### §6 Sandboxes & package delivery
 
-| Dragon claim | ShaniOS reality | Verdict |
+| Dragon claim | Shani OS reality | Verdict |
 |---|---|---|
 | Flatpak (active), AppImage (active), Snap (dormant socket), Nix (optional), sysext (active) | Flatpak active (system+user update units); snapd present via `shani-core`; Nix via `shani-core`; AppImage not explicitly; sysext absent | Partial (sysext take; snapd already there) |
 | systemd-sysext + `/var/lib/extensions` | Absent | Take |
 
 ### §7 Dev/virt/container plumbing
 
-| Dragon claim | ShaniOS reality | Verdict |
+| Dragon claim | Shani OS reality | Verdict |
 |---|---|---|
 | Podman/Buildah/Skopeo/Distrobox/Toolbx | All in `shani-core` | Match |
 | Waydroid (binderfs + lxc + dnsmasq) | `waydroid` + `waydroid-helper` in `shani-core`; no `binder_linux` module found anywhere | Fix/verify |
@@ -302,7 +302,7 @@ Rows marked **Match** mean ShaniOS already does it; **Take** = worth adding;
 
 ### §8 Gaming/input
 
-| Dragon claim | ShaniOS reality | Verdict |
+| Dragon claim | Shani OS reality | Verdict |
 |---|---|---|
 | ntsync (`/dev/ntsync`) | Mainline kernel ships it; no explicit enable needed | Match (via kernel) |
 | sched-ext (scx_lavd, scx_bpfland) | `scx-scheds` + `scx-tools` now in `shani-core` (2026-10-31) | Done |
@@ -314,15 +314,15 @@ Rows marked **Match** mean ShaniOS already does it; **Take** = worth adding;
 
 ### §9 Update engine
 
-| Dragon claim | ShaniOS reality | Verdict |
+| Dragon claim | Shani OS reality | Verdict |
 |---|---|---|
-| 4-phase atomic update (inhibit, space guard 1.5×, reflink seed, desync chunks, verity verify, atomic rename, pcrlock refresh) | ShaniOS: download → SHA256+GPG verify → extract to temp → atomic `subvolume snapshot` publish → UKI gen/sign → boot entry write; no reflink/chunk deltas; no dm-verity; pcrlock refresh not done | Reject deltas/verity; take 1.5× preflight; pcrlock refresh with pcrlock phase |
+| 4-phase atomic update (inhibit, space guard 1.5×, reflink seed, desync chunks, verity verify, atomic rename, pcrlock refresh) | Shani OS: download → SHA256+GPG verify → extract to temp → atomic `subvolume snapshot` publish → UKI gen/sign → boot entry write; no reflink/chunk deltas; no dm-verity; pcrlock refresh not done | Reject deltas/verity; take 1.5× preflight; pcrlock refresh with pcrlock phase |
 | Edition swapping (Full vs Lite) | Profile is baked at install; `shani-deploy --profile NAME` overrides the download profile and rewrites `/etc/shani-profile` only after a successful deploy (2026-10-31) | Implemented, unverified |
 | Pre-deploy snapshot of `@home` + `@data` | `/home` done (2026-10-31, shani-backup). `@data` **not shipped**: @data snapshots would live inside @data, which `shani-reset --hard` wipes, and rollback does not restore @data — so there is no durable home and no automatic restore path. Kept as manual recovery only if ever needed; not a default | Partial (home only) |
 
 ### §10 Maintenance suite
 
-| Dragon claim | ShaniOS reality | Verdict |
+| Dragon claim | Shani OS reality | Verdict |
 |---|---|---|
 | beesd (continuous dedup) | `beesd-setup.sh` + dedup in `shani-deploy` | Match |
 | btrfs-scrub (monthly) | weekly (shared overlay) | Review cadence |
@@ -334,7 +334,7 @@ Rows marked **Match** mean ShaniOS already does it; **Take** = worth adding;
 
 ### §11 Assistant & build pipeline
 
-| Dragon claim | ShaniOS reality | Verdict |
+| Dragon claim | Shani OS reality | Verdict |
 |---|---|---|
 | Privileged daemon `dragon-managerd` (Rust, D-Bus, polkit) + Flutter/Qt6 GUI | Cassini (GTK, 73 tabs) + Chronoa (AI assistant); actuator paths via pkexec + CLI; polkit policy in `shani-settings` | Reject rewrite (already covered) |
 | mkosi reproducible build, 7 GB ESP recovery UKI (~450 MB) | `shani-install-media/build.sh` (archiso-based, not mkosi); 1 GiB ESP; no rescue UKI | Reject mkosi; take rescue UKI (measure size) |
@@ -345,14 +345,14 @@ Rows marked **Match** mean ShaniOS already does it; **Take** = worth adding;
 Dragon's genuinely additive ideas remain five: **pcrlock phase, rescue UKI,
 ENOSPC ballast + 1.5× preflight, systemd-sysext, and the `@data` pre-deploy
 snapshot** (the `/home` half is already shipped). Everything else in the spec
-is either already present in ShaniOS, a rearchitecture that has been ruled
+is either already present in Shani OS, a rearchitecture that has been ruled
 out (dm-verity/EROFS, reflink/chunk deltas, mkosi, custom kernel signing,
 aarch64, whole-disk ownership, single DE, no-pacman runtime), or a
 downgrade (7 GB ESP, assistant rewrite).
 
 ---
 
-## Appendix B: ShaniOS internal architecture consistency audit (2026-10-31)
+## Appendix B: Shani OS internal architecture consistency audit (2026-10-31)
 
 Checked: subvolume layout vs. bind mounts, volatile `/var` vs. persisted state,
 security posture, scheduling claims, profile coverage, and reset durability.
@@ -421,13 +421,13 @@ Findings are ordered by severity.
 
 Dragon OS shipped as **Ananta OS** (github.com/BVMDebuDev/ananta-os, Beta 5,
 GPL-3.0-or-later; its own history names the v0.7 Dragon documents and lists
-ShaniOS among the projects it studied). The architecture verdicts above stand
+Shani OS among the projects it studied). The architecture verdicts above stand
 (EROFS/verity, whole-disk, per-build keys: rejected). What was new is that it
 is now *built and tested*, and three of its measurements applied directly here.
 
 ### Taken
 
-| Ananta item | What ShaniOS does now | Evidence |
+| Ananta item | What Shani OS does now | Evidence |
 |---|---|---|
 | Boot counting works on systemd 262 (their history: "the risk noted by Shani OS ... did not happen") | **Cause found: the entry key.** systemd-boot does not count `efi`-keyed (LOADER_LINUX_EFI) entries — systemd/systemd#40405. Ananta writes `uki`. Entries now use `uki` when every systemd-boot on the ESP is ≥ 258 (`_uki_entry_key`, shani-deploy; `uki_entry_key`, os-installer-config), else `efi` | Firmware boots of a plasma install, systemd 262-1 (shani-testbed `boot-probes/boot-counting.sh`): `efi` → `LoaderBootCountPath` absent, entry stays `+3-0`; `uki` → `+3-0 → +2-1`, `LoaderBootCountPath` set |
 | A trial boot counts as good only once the login screen is up 15 s (`ananta-health desktop`) | `shani-desktop-health.service` (trial boots only: `ConditionPathExists=LoaderBootCountPath`); `mark-boot-success` `Requires=` it. Not judged: non-graphical default, no display manager, no connected display | Same boots: login screen up → PASS, `boot-ok`, entry **sealed** (`shanios-blue.conf`); display manager broken (negative control) → FAIL recorded in `/data/boot_desktop_failure`, no `boot-ok`, no bless, entry left at `+2-1` |
@@ -438,7 +438,7 @@ is now *built and tested*, and three of its measurements applied directly here.
 
 Ananta reboots at once when a trial boot fails its check, so the three tries
 pass quickly. **Here that loops forever, measured:** with the display manager
-broken, the VM rebooted ~every 160 s, 10+ times, never falling back. ShaniOS's
+broken, the VM rebooted ~every 160 s, 10+ times, never falling back. Shani OS's
 `loader.conf` names the entry (`default shanios-blue.conf`, which AGENTS.md
 says to keep), and systemd-boot keeps choosing a named entry even with no tries
 left; Ananta writes `default ananta-*`, where an exhausted entry sorts last.
@@ -474,7 +474,7 @@ change is that it now actually happens.
 
 All four bvmdebu repositories were checked (ananta-os, ananta-hub, nodexa — a
 GPL-2.0-only Android Tox client — and mealhub_webview). Only ananta-os bears
-on ShaniOS. Built from it, each measured:
+on Shani OS. Built from it, each measured:
 
 | Taken | Where |
 |---|---|

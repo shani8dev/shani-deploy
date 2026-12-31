@@ -46,7 +46,7 @@ blue-green switch has been executed and observed.
 ## What this repo is
 
 The blue-green deployment, health/diagnostics, and system-recovery tooling
-for Shanios — an immutable, Btrfs-backed Arch Linux derivative. This is the
+for Shani OS — an immutable, Btrfs-backed Arch Linux derivative. This is the
 code that writes a new OS copy to the inactive root subvolume, flips the
 boot target, and rolls back on failure. A bug here can leave a real machine
 unbootable, not just misbehaving software — treat every change with that
@@ -72,7 +72,7 @@ If you haven't seen it work (or fail) for real, it isn't verified.
 ## Test harness: shani-testbed (use it - and improve it, never invent around it)
 
 The ecosystem's real test harness is the sibling repo **`../shani-testbed`**
-(read its `README.md` and `AGENTS.md`). It installs a real ShaniOS image with
+(read its `README.md` and `AGENTS.md`). It installs a real Shani OS image with
 the real installer, boots its slots (`systemd-nspawn`, and UEFI + TPM VMs),
 runs real deploys and rollbacks, drives GUI apps through their accessibility
 tree, and checks web pages in a real headless browser. Every command runs from
@@ -803,7 +803,7 @@ replace the Cassini desktop test above.
   the section is what makes sd-stub measure the kernel image and publish
   `StubPcrKernelImage=11` in the first place. So the doc's original inference
   was sound but mis-stated: `.pcrs` absent ⇒ stub never measures ⇒ variable
-  absent ⇒ condition false. Shanios' UKI has no `.pcrs`, verified three
+  absent ⇒ condition false. Shani OS' UKI has no `.pcrs`, verified three
   independent ways: `generate_uki()` invokes only `dracut`, `generate_cmdline`,
   `sign_efi_binary`, `_stage_mok_enrollment` and `update_bootloader` (no
   `ukify`, no `objcopy`, no `systemd-measure`, no `.pcrs` handling — it re-signs
@@ -906,7 +906,7 @@ replace the Cassini desktop test above.
   previous one was LUKS2-shaped fiction and passed against a format LUKS1 never
   emits.
 - **The POPULATED branch is verified end to end against a real encrypted slot
-  (2026-09-27).** Reaching it needed a test-only unlock: a Shanios install is
+  (2026-09-27).** Reaching it needed a test-only unlock: a Shani OS install is
   configured `rd.luks.options=<uuid>=tpm2-device=auto` with no keyfile, so a
   container with no TPM cannot boot an encrypted root unattended.
   `shani-testbed/lib/install.sh` `cmd_bootstrap` now drops a throwaway keyfile
@@ -1711,7 +1711,7 @@ replace the Cassini desktop test above.
   in the same probe, both with and without a record present; `--boot
   --json` stays `jq`-valid.
 - **`shani-health --security` has a "Unit Sandboxing" section — NEW
-  (2026-09-23).** `systemd-analyze security` exposure score for ShaniOS's
+  (2026-09-23).** `systemd-analyze security` exposure score for Shani OS's
   own service units. Informational only: several units are deliberately
   unsandboxed (see "Systemd hardening" below), so no recommendation is
   raised. Shows "not available" when there is no running systemd (plain
@@ -2010,7 +2010,7 @@ replace the Cassini desktop test above.
 
 - **CI: `unit-files` job — NEW (2026-09-23).** `tests/verify-units.sh` runs
   `systemd-analyze verify` over every unit here inside `archlinux:latest`
-  (real Arch systemd). It stubs only what ShaniOS provides at runtime (its
+  (real Arch systemd). It stubs only what Shani OS provides at runtime (its
   `/usr/local/bin` scripts, `data.mount`) and treats ANY output as failure,
   because unknown keys only warn. It refuses to run outside a container (it
   writes into `/usr/lib/systemd`). Verified: the current tree gives rc=0;
@@ -2365,7 +2365,7 @@ would make either untrue, treat that as the regression, regardless of
 whether existing tests still pass. `AUDIT-HISTORY.md` has the full
 narrative behind every entry in "Audit-verified known issues" above.
 
-`docs/dragon-os-assessment.md` is the Dragon OS vs ShaniOS comparison and
+`docs/dragon-os-assessment.md` is the Dragon OS vs Shani OS comparison and
 the take/reject roadmap. It was written 2026-10-31 and every claim in it was
 re-checked against the working trees before it was committed; its own
 verification section records the corrections (notably that the deploy path

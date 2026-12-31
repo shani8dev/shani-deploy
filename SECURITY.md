@@ -3,7 +3,7 @@
 ## Trust Model
 
 `shani-deploy` is the blue-green deployment, boot-entry, and rollback mechanism
-for Shanios immutable OS images. It operates under a **fingerprint-pinned,
+for Shani OS immutable OS images. It operates under a **fingerprint-pinned,
 fail-closed, atomic-write** trust model:
 
 - All remote artifacts (update scripts, EFI binaries) are verified by
@@ -33,7 +33,7 @@ fail-closed, atomic-write** trust model:
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in any Shanios project, please report it
+If you discover a security vulnerability in any Shani OS project, please report it
 responsibly by opening a private security advisory on GitHub:
 
 https://github.com/shani8dev/shani-deploy/security/advisories/new
@@ -45,4 +45,4 @@ Please include:
 - Suggested fix (if any)
 
 We will acknowledge receipt within 72 hours and provide a detailed response
-within 7 days. Thank you for helping keep Shanios secure.
+within 7 days. Thank you for helping keep Shani OS secure.

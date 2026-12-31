@@ -1,6 +1,6 @@
 # shani-deploy Command Reference
 
-Production blue-green Btrfs deployment system for Shanios, an immutable Arch Linux derivative. This reference covers the current `shani-deploy`, `shani-health`, and `shani-reset` commands, Shani Cassini's integration, and the testbed's read-only `update-check` compatibility command.
+Production blue-green Btrfs deployment system for Shani OS, an immutable Arch Linux derivative. This reference covers the current `shani-deploy`, `shani-health`, and `shani-reset` commands, Shani Cassini's integration, and the testbed's read-only `update-check` compatibility command.
 
 ---
 

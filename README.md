@@ -1,7 +1,7 @@
 # shani-deploy
 
 Blue-green deployment, health/diagnostics, and system-recovery tooling for
-Shanios — an immutable, Btrfs-backed Arch Linux derivative that updates by
+Shani OS — an immutable, Btrfs-backed Arch Linux derivative that updates by
 writing a full new OS copy to an inactive root subvolume while the running
 system stays untouched, then switching to it on the next boot. The retired
 `shani-update` front end is not the current user updater: users operate
@@ -18,7 +18,7 @@ wrong.
 [![shani-deploy demo: a real update to @green, reboot, and rollback to @blue](docs/media/shani-deploy-demo.jpg)](docs/media/shani-deploy-demo.mp4)
 
 [Watch the 2-minute demo](docs/media/shani-deploy-demo.mp4). It opens with a
-tour of this repository, then shows a real run on an installed ShaniOS GNOME
+tour of this repository, then shows a real run on an installed Shani OS GNOME
 system booted in shani-testbed (October 2026):
 
 1. `--status --check --json` on @blue (v20260925) reports stable v20261010.
@@ -33,7 +33,7 @@ progress, retries and container-only messages are left out.
 
 ## The blue-green model, in short
 
-Shanios keeps two root subvolumes, `@blue` and `@green`. Exactly one is
+Shani OS keeps two root subvolumes, `@blue` and `@green`. Exactly one is
 booted (active); the other is the candidate. An update extracts a fresh
 image into the candidate slot, builds and signs a new Unified Kernel Image
 (UKI) for it, and updates the systemd-boot entries so the candidate becomes
@@ -227,7 +227,7 @@ and manual rollback is Shani Cassini's **Updates & Rollback** page.
 
 ## Testing changes
 
-The scripts here expect the Shanios Btrfs layout (`@blue`/`@green` slots,
+The scripts here expect the Shani OS Btrfs layout (`@blue`/`@green` slots,
 UKI boot entries), so testing on a random machine isn't meaningful. Two
 supported paths:
 
